@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Secrets (never commit)
+.env
+.env.*
+
+# Old server, dev data, drafts and unused media (kept locally only)
+_archive/
+
+# Local tool settings
+.claude/settings.local.json
+.vercel/
+
+# OS and logs
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+# Only the static front end is deployed.
+.env
+.env.*
+_archive/
+dist/
+node_modules/
+*.log
+*.tsbuildinfo
