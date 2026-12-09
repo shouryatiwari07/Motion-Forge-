@@ -125,6 +125,21 @@ function isCutout(media: Media) {
 
 /* ───────────────────────── text ───────────────────────── */
 
+/** Scripts with marks above and below the line (Devanagari, Bengali, Tamil…) need taller lines than Latin. */
+const INDIC = new RegExp(`[${String.fromCharCode(0x0900)}-${String.fromCharCode(0x0dff)}]`);
+export function isIndic(text: string) {
+  return INDIC.test(text);
+}
+/** Line-height factor for `text`: `base` for Latin, opened up for Indic scripts so vowel marks don't collide. */
+export function leadFor(text: string, base: number) {
+  return isIndic(text) ? Math.max(base * 1.3, 1.32) : base;
+}
+const graphemeSegmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+/** Splits into user-perceived characters, so a consonant never shows without its vowel sign (no dotted circles). */
+export function graphemes(text: string) {
+  return graphemeSegmenter ? Array.from(graphemeSegmenter.segment(text), (s) => s.segment) : [...text];
+}
+
 function wrap(c: Ctx, text: string, maxWidth: number) {
   const words = text.split(/\s+/).filter(Boolean);
   const lines: string[] = [];
@@ -450,11 +465,13 @@ const newsClipping: CanvasRenderer = (c, w, h, p, frame, text, template, media) 
   const rule2 = y;
   y += cw * 0.045;
   const head = fit(c, main, 700, iw, cw * 0.118, 4, SERIF);
-  const headLH = head.size * 1.06;
+  const headLH = head.size * leadFor(main, 1.06);
   const headY = y;
   y += head.lines.length * headLH + cw * 0.022;
-  const dek = fit(c, sub, 400, iw, cw * 0.043, 3, SERIF, 'italic');
-  const dekLH = dek.size * 1.32;
+  // Indic scripts have no italic cut, and a synthetic slant mangles their joins, so keep them upright.
+  const dekStyle = isIndic(sub) ? '' : 'italic';
+  const dek = fit(c, sub, 400, iw, cw * 0.043, 3, SERIF, dekStyle);
+  const dekLH = dek.size * leadFor(sub, 1.32);
   const dekY = y;
   y += dek.lines.length * dekLH + cw * 0.035;
   const photoH = iw * (portrait ? 0.56 : 0.48);
@@ -525,14 +542,14 @@ const newsClipping: CanvasRenderer = (c, w, h, p, frame, text, template, media) 
   c.fillStyle = ink;
   head.lines.forEach((line, i) => c.fillText(line, pad, headY + i * headLH));
 
-  c.font = f(400, dek.size, SERIF, 'italic');
+  c.font = f(400, dek.size, SERIF, dekStyle);
   c.fillStyle = '#3a3631';
   dek.lines.forEach((line, i) => c.fillText(line, pad, dekY + i * dekLH));
   // red-pen underline under the dek's first line
   const ulT = sp(T, 1.6 + head.lines.length * 0.42, 2.2 + head.lines.length * 0.42);
   if (ulT > 0 && dek.lines[0]) {
     const lw = c.measureText(dek.lines[0]).width;
-    const uy = dekY + dek.size * 1.12;
+    const uy = dekY + dek.size * (isIndic(sub) ? 1.28 : 1.12);
     c.save();
     c.strokeStyle = RED_PEN;
     c.lineWidth = Math.max(1.5, cw * 0.005);
@@ -955,14 +972,16 @@ const searchTyping: CanvasRenderer = (c, w, h, p, frame, text, template) => {
   const typeStart = 0.8;
   const typeDur = Math.min(2.4, Math.max(0.9, query.length * 0.08));
   let total = 0;
-  const weights = [...query].map((ch, i) => {
-    const wgt = 0.6 + hash(i * 4.1) * 0.9 + (query[i - 1] === ' ' ? 0.7 : 0) + (ch === ' ' ? 0.3 : 0);
+  const glyphs = graphemes(query);
+  const weights = glyphs.map((ch, i) => {
+    const wgt = 0.6 + hash(i * 4.1) * 0.9 + (glyphs[i - 1] === ' ' ? 0.7 : 0) + (ch === ' ' ? 0.3 : 0);
     total += wgt;
     return total;
   });
   const typed = weights.filter((cum) => typeStart + (cum / total) * typeDur <= T).length;
   const typingDone = typeStart + typeDur;
-  const typedStr = query.slice(0, typed);
+  const typedStr = glyphs.slice(0, typed).join('');
+  const indic = isIndic(query);
 
   const pop = easeBack(sp(T, 0, 0.6));
   const toTop = easeInOut(sp(T, 4.3, 5.1));
@@ -977,7 +996,9 @@ const searchTyping: CanvasRenderer = (c, w, h, p, frame, text, template) => {
   // dropdown (drawn before the bar so the bar sits on top)
   const showAt = typeStart + (weights[Math.min(1, weights.length - 1)] / total) * typeDur;
   const open = easeOut(sp(T, showAt, showAt + 0.35)) * (1 - easeInOut(sp(T, 4.1, 4.4)));
-  const suggestions = [query, `${query} explained`, `${query} in 60 seconds`, `${query} facts`];
+  const suggestions = indic
+    ? [query, `${query} पूरी खबर`, `${query} 60 सेकंड में`, `${query} सच क्या है`]
+    : [query, `${query} explained`, `${query} in 60 seconds`, `${query} facts`];
   const rowH = barH * 0.78;
   const row1Cy = by + barH + u * 0.012 + rowH * 0.5 + rowH * 0.15;
   if (open > 0 && typed > 0) {
@@ -1019,9 +1040,10 @@ const searchTyping: CanvasRenderer = (c, w, h, p, frame, text, template) => {
       c.fillStyle = '#16181d';
       const rest = s.slice(shownPrefix.length);
       const maxRest = barW - (tx - bx) - pw - barH * 0.3;
-      let r = rest;
-      while (r.length > 1 && c.measureText(r).width > maxRest) r = r.slice(0, -1);
-      c.fillText(r === rest ? rest : `${r.slice(0, -1)}…`, tx + pw, ry + rowH / 2);
+      const restG = graphemes(rest);
+      let n = restG.length;
+      while (n > 1 && c.measureText(restG.slice(0, n).join('')).width > maxRest) n -= 1;
+      c.fillText(n === restG.length ? rest : `${restG.slice(0, n - 1).join('')}…`, tx + pw, ry + rowH / 2);
     });
     c.restore();
     c.restore();
@@ -1075,7 +1097,7 @@ const searchTyping: CanvasRenderer = (c, w, h, p, frame, text, template) => {
   c.clip();
   if (typed === 0) {
     c.fillStyle = '#a3a8b1';
-    c.fillText('Search anything', tx, barCy);
+    c.fillText(indic ? 'यहाँ खोजें' : 'Search anything', tx, barCy);
   }
   c.fillStyle = '#16181d';
   c.fillText(typedStr, tx - scroll, barCy);
@@ -1142,7 +1164,7 @@ const searchTyping: CanvasRenderer = (c, w, h, p, frame, text, template) => {
   // the answer: big type, word by word, marker on the last line
   if (T > 4.6) {
     const big = fit(c, query, 880, w * (portrait ? 0.88 : 0.8), u * (portrait ? 0.16 : 0.13), 4);
-    const lh = big.size * 1.08;
+    const lh = big.size * leadFor(query, 1.08);
     const blockTop = h * 0.5 - (big.lines.length * lh) / 2;
     c.font = f(880, big.size);
     c.textBaseline = 'top';
@@ -1379,7 +1401,12 @@ const posterCutout: CanvasRenderer = (c, w, h, p, frame, text, template, media) 
   c.textBaseline = 'alphabetic';
   c.textAlign = 'left';
   const asc = c.measureText('H').actualBoundingBoxAscent || wf.size * 0.75;
-  const lineGap = asc * 1.08;
+  // Indic words carry vowel marks above the head-line and below the base, so the reveal mask and the
+  // line gap have to make room for them.
+  const indicWord = isIndic(word);
+  const markTop = indicWord ? Math.max(asc, ...wf.lines.map((l) => c.measureText(l).actualBoundingBoxAscent || 0)) : asc;
+  const markBottom = indicWord ? Math.max(wf.size * 0.04, ...wf.lines.map((l) => c.measureText(l).actualBoundingBoxDescent || 0)) : wf.size * 0.04;
+  const lineGap = indicWord ? (markTop + markBottom) * 1.06 : asc * 1.08;
   const subjectH = portrait ? h * 0.7 : h * 0.9;
   const headTop = h - subjectH * 0.93;
   const firstBase = Math.max(h * 0.06 + asc, headTop + asc * 0.55 - (wf.lines.length - 1) * lineGap);
@@ -1391,18 +1418,20 @@ const posterCutout: CanvasRenderer = (c, w, h, p, frame, text, template, media) 
     const base = wordTop + asc + li * lineGap;
     c.save();
     c.beginPath();
-    c.rect(0, base - asc - wf.size * 0.1, w, asc + wf.size * 0.14);
+    c.rect(0, base - markTop - wf.size * 0.1, w, markTop + markBottom + wf.size * 0.1);
     c.clip();
     let x = w / 2 - lw / 2 + drift;
-    for (let k = 0; k < line.length; k += 1) {
-      const ch = line[k];
+    // animate whole user-perceived characters: splitting a Devanagari syllable leaves dotted circles
+    const units = graphemes(line);
+    for (let k = 0; k < units.length; k += 1) {
+      const ch = units[k];
       const t0 = 0.3 + (li0 + k) * 0.055;
       const e = easeOut(sp(T, t0, t0 + 0.6));
       c.fillStyle = uploaded && !cutout ? cream : ink;
       c.fillText(ch, x, base + (1 - e) * asc * 1.2);
       x += c.measureText(ch).width;
     }
-    li0 += line.length;
+    li0 += units.length;
     c.restore();
   });
 

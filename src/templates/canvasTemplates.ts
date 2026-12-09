@@ -2,6 +2,7 @@ import type { Template } from './templates';
 import { explainerRenderers } from './explainerTemplates';
 import { explainerKit2 } from './explainerKit2';
 import { explainerDiagrams } from './explainerDiagrams';
+import { explainerKit3 } from './explainerKit3';
 
 /**
  * Hand-built canvas renderers for MotionForge's generic templates.
@@ -15,6 +16,8 @@ type Ctx = CanvasRenderingContext2D;
 type Media = HTMLImageElement | HTMLVideoElement | null;
 export type CanvasRenderer = (c: Ctx, w: number, h: number, p: number, frame: number, text: string, template: Template, media: Media) => void;
 
+/** Indic scripts (Devanagari through Sinhala) carry marks above and below the line. */
+const INDIC_RE = new RegExp(`[${String.fromCharCode(0x0900)}-${String.fromCharCode(0x0dff)}]`);
 const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 const seg = (p: number, start: number, end: number) => clamp((p - start) / (end - start));
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
@@ -126,7 +129,7 @@ function grain(c: Ctx, w: number, h: number, rawFrame: number, alpha = 0.05) {
 /* ───────────────────────── Kinetic Word Stack ───────────────────────── */
 const kineticWordStack: CanvasRenderer = (c, w, h, p, frame, text, template) => {
   const accent = template.accent;
-  const words = text.replace(/[^\p{L}\p{N}'’!?.,&%$#@ -]/gu, '').split(/\s+/).filter(Boolean).slice(0, 7);
+  const words = text.replace(/[^\p{L}\p{M}\p{N}'’!?.,&%$#@ -]/gu, '').split(/\s+/).filter(Boolean).slice(0, 7);
   if (!words.length) words.push('MOTION');
   c.fillStyle = '#0f0f0f';
   c.fillRect(0, 0, w, h);
@@ -141,7 +144,9 @@ const kineticWordStack: CanvasRenderer = (c, w, h, p, frame, text, template) => 
     const measured = c.measureText(word.toUpperCase()).width || 1;
     return Math.min((usable / measured) * 100, h * 0.26);
   });
-  const total = sizes.reduce((sum, size) => sum + size * 0.88 + lineGap, 0);
+  // Latin caps pack tightly; Indic scripts need room for marks above and below each word.
+  const lineK = INDIC_RE.test(text) ? 1.3 : 0.88;
+  const total = sizes.reduce((sum, size) => sum + size * lineK + lineGap, 0);
   const scaleDown = Math.min(1, (h * 0.82) / total);
 
   c.save();
@@ -152,7 +157,7 @@ const kineticWordStack: CanvasRenderer = (c, w, h, p, frame, text, template) => 
   const beat = 0.62 / words.length;
   words.forEach((word, index) => {
     const size = sizes[index] * scaleDown;
-    const lineH = size * 0.88;
+    const lineH = size * lineK;
     const t = seg(p, 0.04 + index * beat, 0.04 + index * beat + beat * 0.9);
     if (t > 0) {
       const slam = easeBack(t);
@@ -482,7 +487,7 @@ const countdownLaunch: CanvasRenderer = (c, w, h, p, frame, text, template) => {
     c.fillStyle = 'rgba(255,255,255,0.55)';
     c.font = font(560, r * 0.12);
     c.textAlign = 'center';
-    c.fillText('STARTS IN', cx, cy - r * 1.48);
+    c.fillText(INDIC_RE.test(text) ? 'उलटी गिनती' : 'STARTS IN', cx, cy - r * 1.48);
   } else {
     const t = seg(p, countEnd, 0.78);
     // Burst rings
@@ -497,7 +502,9 @@ const countdownLaunch: CanvasRenderer = (c, w, h, p, frame, text, template) => {
     }
     const label = text.trim() || 'Now live';
     const fitted = fitText(c, label, 800, w * 0.82, Math.min(w * 0.13, h * 0.15), 3, 12);
-    const lineH = fitted.size * 1.02;
+    // Devanagari and other Indic scripts carry marks above and below the line, so give them room.
+    const indic = INDIC_RE.test(label);
+    const lineH = fitted.size * (indic ? 1.34 : 1.02);
     const top = cy - (fitted.lines.length * lineH) / 2;
     fitted.lines.forEach((line, i) => {
       const lt = easeOut(seg(p, countEnd + 0.02 + i * 0.05, countEnd + 0.14 + i * 0.05));
@@ -514,7 +521,7 @@ const countdownLaunch: CanvasRenderer = (c, w, h, p, frame, text, template) => {
     c.save();
     c.globalAlpha = pill * (1 - seg(p, 0.94, 1));
     c.font = font(650, Math.min(w, h) * 0.034);
-    const tag = '● LIVE NOW';
+    const tag = indic ? '● अभी' : '● LIVE NOW';
     const tw = c.measureText(tag).width + Math.min(w, h) * 0.06;
     const th = Math.min(w, h) * 0.07;
     const ty = top + fitted.lines.length * lineH + th * 0.6;
@@ -1033,4 +1040,5 @@ export const canvasRenderers: Record<string, CanvasRenderer> = {
   ...explainerRenderers,
   ...explainerKit2,
   ...explainerDiagrams,
+  ...explainerKit3,
 };

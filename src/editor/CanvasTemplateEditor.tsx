@@ -167,7 +167,17 @@ export function CanvasTemplateEditor({ config, onBack }: { config: CanvasEditorC
             }
           >
             {fields ? (
-              fields.map((field, i) => (
+              fields.map((field, i) =>
+                field.kind === 'choice' && field.options ? (
+                  <ChoiceField
+                    key={field.label}
+                    label={field.label}
+                    hint={field.hint}
+                    value={values[i] || field.options[0]}
+                    onChange={(value) => setValue(i, value)}
+                    options={field.options.map((option) => ({ value: option, label: option }))}
+                  />
+                ) : (
                 <TextField
                   key={field.label}
                   label={field.label}
@@ -178,7 +188,8 @@ export function CanvasTemplateEditor({ config, onBack }: { config: CanvasEditorC
                   maxLength={field.maxLength}
                   multiline={field.multiline}
                 />
-              ))
+                ),
+              )
             ) : (
               <TextField label="On-screen text" hint={template.textHint} value={text} onChange={setText} placeholder={defaultText} multiline />
             )}

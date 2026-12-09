@@ -514,8 +514,12 @@ function drawFrame(
   // ── name tag types out at neck height ──
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const name = opts.personName.trim();
+  // type by grapheme so Indic syllables (e.g. शि) never appear split
+  const glyphs = typeof Intl !== 'undefined' && 'Segmenter' in Intl
+    ? Array.from(new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(name), (g) => g.segment)
+    : Array.from(name);
   const typeStart = 52;
-  const shown = Math.floor(clamp01((f - typeStart) / Math.max(10, name.length * 1.6)) * name.length + 0.0001);
+  const shown = Math.floor(clamp01((f - typeStart) / Math.max(10, glyphs.length * 1.6)) * glyphs.length + 0.0001);
   const tagIn = span(f, typeStart - 4, 8);
   if (tagIn > 0 && name) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -524,7 +528,7 @@ function drawFrame(
     const fs = Math.round(portrait ? W * 0.044 : H * 0.04);
     ctx.font = `800 ${fs}px Inter, "Helvetica Neue", Arial, sans-serif`;
     ctx.textBaseline = 'middle';
-    const text = name.slice(0, Math.max(1, shown));
+    const text = glyphs.slice(0, Math.max(1, shown)).join('');
     const tw = ctx.measureText(text).width;
     const padX = fs * 0.42;
     const h = fs * 1.34;
@@ -553,12 +557,12 @@ function drawFrame(
     ctx.fill();
     ctx.fillStyle = opts.badge.nameText;
     ctx.fillText(text, x + padX, y + h / 2 + fs * 0.03);
-    if (shown < name.length && Math.floor(f / 4) % 2 === 0) {
+    if (shown < glyphs.length && Math.floor(f / 4) % 2 === 0) {
       ctx.fillRect(x + padX + tw + fs * 0.06, y + h * 0.22, fs * 0.08, h * 0.56);
     }
 
     const role = opts.personRole.trim();
-    const roleIn = span(f, typeStart + name.length * 1.6 + 4, 12);
+    const roleIn = span(f, typeStart + glyphs.length * 1.6 + 4, 12);
     if (role && roleIn > 0) {
       const rfs = fs * 0.62;
       ctx.font = `700 ${rfs}px Inter, "Helvetica Neue", Arial, sans-serif`;

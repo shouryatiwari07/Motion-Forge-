@@ -117,7 +117,7 @@ function splitContext(value = '') {
   return match ? { kicker: match[1], body: match[2] } : { kicker: '', body: value };
 }
 
-const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
 
 function withAnchor(text: string, anchor: string) {
   return text.toLowerCase().includes(anchor.toLowerCase()) ? text : `${anchor}: ${text}`;

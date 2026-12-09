@@ -50,6 +50,9 @@ export type TemplateMedia = { label: string; hint: string; pick?: 'focus' | 'cir
 
 export type TemplateField = {
   label: string;
+  /** "choice": pick one of `options` instead of typing. */
+  kind?: 'text' | 'choice';
+  options?: string[];
   placeholder?: string;
   hint?: string;
   multiline?: boolean;
@@ -740,6 +743,297 @@ const templateList: Template[] = [
     palettes: DIAGRAM_STYLES,
     media: false,
   },
+  {
+    id: 'chapter-card',
+    name: 'Chapter Card',
+    category: 'Chapter',
+    group: 'Typography',
+    description: 'A giant chapter number slides in off the frame edge with a print-style outline, a rule draws out and the title rises line by line. Light or dark backdrop, or your own picture.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'Documentary',
+    accent: '#E0703A',
+    badge: 'New',
+    tags: ['chapter', 'title card', 'section', 'part', 'documentary', 'youtube'],
+    sampleText: '02 | The year everything moved online | How a stopgap became the normal way to work | Light',
+    textHint: 'Number | title | subtitle | Light or Dark.',
+    fields: [
+      { label: 'Chapter number', hint: 'Short works best: 02, II, 3.', placeholder: '02', maxLength: 8 },
+      { label: 'Title', placeholder: 'The year everything moved online', multiline: true, maxLength: 70 },
+      { label: 'Subtitle', hint: 'Optional.', placeholder: 'How a stopgap became the normal way to work', maxLength: 80 },
+      { label: 'Background', kind: 'choice', options: ['Light', 'Dark'], hint: 'Upload a picture under Media to use your own instead.' },
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return [parts[0] ?? '', parts[1] ?? '', parts[2] ?? '', /^dark/i.test(parts[3] ?? '') ? 'Dark' : 'Light'];
+    },
+    palettes: [
+      { name: 'Ember', accent: '#E0703A' },
+      { name: 'Gold', accent: '#D9A441' },
+      { name: 'Coral', accent: '#FF7A59' },
+      { name: 'Sage', accent: '#8FB996' },
+      { name: 'Sky', accent: '#8CCBFF' },
+    ],
+    media: { label: 'Background picture', hint: 'Optional. Fills the frame behind the type and is softened so the text stays readable. Remove it to go back to Light or Dark.' },
+  },
+  {
+    id: 'correction',
+    name: 'Correction',
+    category: 'Myth vs fact',
+    group: 'Typography',
+    description: 'A common claim is set in serif, then a red pen strikes it out line by line, an arrow points down and the real figure is written in with a highlighter.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'Fact check',
+    accent: '#FFD21F',
+    badge: 'New',
+    tags: ['myth', 'fact check', 'correction', 'strikethrough', 'before after', 'explainer'],
+    sampleText: 'Most of the plastic we recycle gets recycled | Fewer than one in ten plastic items ever is | Source: OECD Global Plastics Outlook',
+    textHint: 'Claim | what is actually true | source.',
+    fields: [
+      { label: 'Claim', hint: 'What people believe. This gets struck out.', placeholder: 'Most of the plastic we recycle gets recycled', multiline: true, maxLength: 110 },
+      { label: 'What is true', placeholder: 'Fewer than one in ten plastic items ever is', multiline: true, maxLength: 120 },
+      { label: 'Source', hint: 'Optional.', placeholder: 'Source: OECD Global Plastics Outlook', maxLength: 60 },
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return [parts[0] ?? '', parts[1] ?? '', parts[2] ?? ''];
+    },
+    palettes: PAPERS,
+    media: false,
+  },
+  {
+    id: 'checklist',
+    name: 'Checklist',
+    category: 'List',
+    group: 'Diagrams',
+    description: 'A ruled notepad page. Items fall in one after another, each gets a pen tick in turn, and any item starting with "x" is crossed out in red instead.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'Practical',
+    accent: '#FFD21F',
+    badge: 'New',
+    tags: ['checklist', 'list', 'tips', 'steps', 'todo', 'notepad'],
+    sampleText: 'Before you sign the lease | Test the water pressure | Ask who pays for repairs | x Pay the deposit in cash | Read the break clause',
+    textHint: 'Title | item | item | … Start an item with "x " to cross it out.',
+    fields: [
+      { label: 'Title', placeholder: 'Before you sign the lease', maxLength: 50 },
+      ...numbered(5, 'Item', 'Read the break clause', 44).map((field, i) => (i === 0 ? { ...field, hint: 'Start an item with "x " to cross it out in red.' } : field)),
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return Array.from({ length: 6 }, (_, i) => parts[i] ?? '');
+    },
+    composeFields: ([title, ...items]) => [title, ...items.filter((item) => item.trim())].join(' | '),
+    palettes: PAPERS,
+    media: false,
+  },
+  {
+    id: 'line-chart',
+    name: 'Line Chart',
+    category: 'Chart',
+    group: 'Data',
+    description: 'A clean line chart draws itself with the camera riding the pen, then pulls back. Pick growing or falling: the line goes green or red to match.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'Trend',
+    accent: '#1E9A4E',
+    badge: 'New',
+    tags: ['line chart', 'graph', 'trend', 'growth', 'decline', 'data'],
+    sampleText: 'Homes sold each month | Growing',
+    textHint: 'Title | Growing or Falling.',
+    fields: [
+      { label: 'Title', placeholder: 'Homes sold each month', maxLength: 60 },
+      { label: 'Direction', kind: 'choice', options: ['Growing', 'Falling'] },
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return [parts[0] ?? '', /^fall/i.test(parts[1] ?? '') ? 'Falling' : 'Growing'];
+    },
+    palettes: [
+      { name: 'Paper', accent: '#1E9A4E' },
+      { name: 'Night', accent: '#4ADE80', paper: '#151515', ink: '#F2EEE6' },
+    ],
+    media: false,
+  },
+  {
+    id: 'spectrum',
+    name: 'Spectrum Scale',
+    category: 'Scale',
+    group: 'Data',
+    description: 'A graded bar draws in and its ruler ticks fall into place. A knob drops onto the scale, then slides from where things were to where they are now.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'Where it stands',
+    accent: '#FFD21F',
+    badge: 'New',
+    tags: ['scale', 'spectrum', 'slider', 'rating', 'shift', 'comparison'],
+    sampleText: 'How strict are the new building rules? | Relaxed | Strict | This year | 22 | 81',
+    textHint: 'Question | left end | right end | marker label | start % | end %.',
+    fields: [
+      { label: 'Question', placeholder: 'How strict are the new building rules?', multiline: true, maxLength: 70 },
+      { label: 'Left end', placeholder: 'Relaxed', maxLength: 18 },
+      { label: 'Right end', placeholder: 'Strict', maxLength: 18 },
+      { label: 'Marker label', hint: 'Optional.', placeholder: 'This year', maxLength: 22 },
+      { label: 'Starts at', hint: '0 is the left end, 100 the right.', placeholder: '22', maxLength: 3 },
+      { label: 'Ends at', placeholder: '81', maxLength: 3 },
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return Array.from({ length: 6 }, (_, i) => parts[i] ?? '');
+    },
+    palettes: DIAGRAM_STYLES,
+    media: false,
+  },
+  {
+    id: 'receipt',
+    name: 'Cost Receipt',
+    category: 'Breakdown',
+    group: 'Data',
+    description: 'A till receipt prints up out of the slot one line at a time. The total adds itself up, gets a highlighter sweep and a red pen arrow.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'What it really costs',
+    accent: '#FFD21F',
+    badge: 'New',
+    tags: ['receipt', 'cost', 'breakdown', 'price', 'budget', 'money'],
+    sampleText: 'What a car really costs each month | $ | Loan payment: 410 | Insurance: 160 | Fuel: 140 | Parking: 90 | Repairs: 75',
+    textHint: 'Heading | currency sign | up to five "item: amount" lines.',
+    fields: [
+      { label: 'Heading', placeholder: 'What a car really costs each month', multiline: true, maxLength: 60 },
+      { label: 'Currency sign', hint: 'Optional: $, €, £, ₹.', placeholder: '$', maxLength: 3 },
+      ...numbered(5, 'Line', 'Fuel: 140', 34),
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return Array.from({ length: 7 }, (_, i) => parts[i] ?? '');
+    },
+    composeFields: (values) => {
+      const [head = '', cur = '', ...lines] = values.map((value) => value.trim());
+      return [head, cur, ...lines.filter(Boolean)].join(' | ');
+    },
+    palettes: PAPERS,
+    media: false,
+  },
+  {
+    id: 'share-donut',
+    name: 'Share Donut',
+    category: 'Chart',
+    group: 'Data',
+    description: 'A ring draws itself round, the share sweeps in while the number in the middle counts up, then the slice steps out of the ring and the key writes in.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'Part of a whole',
+    accent: '#7FE3A8',
+    badge: 'New',
+    tags: ['donut', 'pie chart', 'share', 'percent', 'part of whole', 'data'],
+    sampleText: 'Where the town gets its power | 37 | Wind and solar | Everything else',
+    textHint: 'Title | percent | share label | rest label.',
+    fields: [
+      { label: 'Title', placeholder: 'Where the town gets its power', multiline: true, maxLength: 60 },
+      { label: 'Percent', placeholder: '37', maxLength: 3 },
+      { label: 'Share label', placeholder: 'Wind and solar', maxLength: 28 },
+      { label: 'Rest label', hint: 'Optional.', placeholder: 'Everything else', maxLength: 28 },
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return Array.from({ length: 4 }, (_, i) => parts[i] ?? '');
+    },
+    palettes: DIAGRAM_STYLES,
+    media: false,
+  },
+  {
+    id: 'size-compare',
+    name: 'Size Compare',
+    category: 'Scale',
+    group: 'Data',
+    description: 'The camera starts close on a small circle so it looks big, then pulls all the way back to reveal how huge the other one is. Circles are sized by area, so the gap is honest.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'Sense of scale',
+    accent: '#8CCBFF',
+    badge: 'New',
+    tags: ['scale', 'size', 'comparison', 'circles', 'how big', 'zoom out'],
+    sampleText: 'Water it takes to make | litres | A slice of bread | 40 | A beef burger | 2400',
+    textHint: 'Title | unit | small item | its amount | big item | its amount.',
+    fields: [
+      { label: 'Title', placeholder: 'Water it takes to make', maxLength: 50 },
+      { label: 'Unit', hint: 'Optional.', placeholder: 'litres', maxLength: 14 },
+      { label: 'Small item', placeholder: 'A slice of bread', maxLength: 26 },
+      { label: 'Small amount', placeholder: '40', maxLength: 12 },
+      { label: 'Big item', placeholder: 'A beef burger', maxLength: 26 },
+      { label: 'Big amount', placeholder: '2400', maxLength: 12 },
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return Array.from({ length: 6 }, (_, i) => parts[i] ?? '');
+    },
+    palettes: DIAGRAM_STYLES,
+    media: false,
+  },
+  {
+    id: 'route-map',
+    name: 'Route Map',
+    category: 'Route',
+    group: 'Maps',
+    description: 'A drawn street map. A pin drops at the start, the camera rides the pen along the route, the end pin drops, then it pulls back and the trip length pops on.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'Getting there',
+    accent: '#FF7A59',
+    badge: 'New',
+    tags: ['map', 'route', 'journey', 'commute', 'directions', 'distance'],
+    sampleText: 'Home | Office | 14 km · 40 min by bus',
+    textHint: 'Start | end | distance or time.',
+    fields: [
+      { label: 'Start', placeholder: 'Home', maxLength: 24 },
+      { label: 'End', placeholder: 'Office', maxLength: 24 },
+      { label: 'Distance or time', hint: 'Optional.', placeholder: '14 km · 40 min by bus', maxLength: 32 },
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return Array.from({ length: 3 }, (_, i) => parts[i] ?? '');
+    },
+    palettes: PAPERS,
+    media: false,
+  },
+  {
+    id: 'calendar-date',
+    name: 'Calendar Date',
+    category: 'Date',
+    group: 'Typography',
+    description: 'A desk calendar drops in and its pages tear off one by one until the day you picked. A red pen rings the date and the caption writes in underneath.',
+    duration: '7.0s · 210f',
+    aspect: '9:16',
+    aspects: ['9:16', '16:9'],
+    mood: 'The day it happened',
+    accent: '#FF7A59',
+    badge: 'New',
+    tags: ['calendar', 'date', 'day', 'anniversary', 'history', 'timeline'],
+    sampleText: 'March | 11 | 2020 | The day offices across the country went quiet',
+    textHint: 'Month | day | year | caption.',
+    fields: [
+      { label: 'Month', placeholder: 'March', maxLength: 12 },
+      { label: 'Day', placeholder: '11', maxLength: 2 },
+      { label: 'Year', hint: 'Optional. Adds the weekday.', placeholder: '2020', maxLength: 4 },
+      { label: 'Caption', hint: 'Optional.', placeholder: 'The day offices across the country went quiet', multiline: true, maxLength: 80 },
+    ],
+    parseFields: (text) => {
+      const parts = text.split('|').map((part) => part.trim());
+      return Array.from({ length: 4 }, (_, i) => parts[i] ?? '');
+    },
+    palettes: PAPERS,
+    media: false,
+  },
 ];
 
 /**
@@ -747,6 +1041,11 @@ const templateList: Template[] = [
  * what the colour options can do before anyone opens the editor.
  */
 const DEFAULT_STYLE: Record<string, string> = {
+  receipt: 'Sky',
+  'share-donut': 'Chalkboard',
+  'size-compare': 'Sky',
+  'route-map': 'Coral',
+  'calendar-date': 'Coral',
   'news-clipping': 'Yellow',
   'photo-annotate': 'Orange',
   'year-odometer': 'Pink',
@@ -763,6 +1062,11 @@ const DEFAULT_STYLE: Record<string, string> = {
   'decision-tree': 'Coral',
   'mind-map': 'Mint',
   'feedback-loop': 'Chalkboard',
+  'chapter-card': 'Ember',
+  correction: 'Sky',
+  checklist: 'Yellow',
+  'line-chart': 'Paper',
+  spectrum: 'Blueprint',
 };
 
 function withDefaultStyle(template: Template): Template {

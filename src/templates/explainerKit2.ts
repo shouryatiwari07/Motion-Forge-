@@ -50,7 +50,7 @@ const boil = (t: number) => Math.floor(t * 8) % 3;
 const slots = (text: string) => text.split('|').map((part) => part.trim());
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean);
-const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const bare = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '');
 
 /** Indices of the words of `phrase` inside `list` (first match), or an empty set. */
 function phraseIndices(list: string[], phrase: string) {

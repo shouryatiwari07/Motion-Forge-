@@ -307,3 +307,4 @@
 .ed-picker-ring { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
 .ed-picker-dot { width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; background: #e8382b; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.35); }
 .ed-picker-ring { border: 3px solid #e8382b; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6); }
+
